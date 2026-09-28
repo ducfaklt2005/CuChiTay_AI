@@ -4,6 +4,7 @@ Xây dựng trên nền tảng Tkinter/ttk với phong cách Clean Tech Modern L
 tích hợp đầy đủ điều khiển YouTube & TikTok, tùy biến cử chỉ, độ nhạy, camera, HUD toast, và mini overlay.
 """
 
+import os
 import time
 import threading
 import json
@@ -17,7 +18,7 @@ from config import (
     load_config, save_config, DEFAULT_CONFIG,
     GESTURE_NAMES_VI, AVAILABLE_KEYS
 )
-from gestures import GestureDetector
+from yolo_detector import YOLOGestureDetector
 from action_executor import ActionExecutor
 from hud import HUDToast
 from overlay import MiniOverlayWindow
@@ -33,8 +34,9 @@ class ModernGestureApp:
         # Tải cấu hình
         self.config = load_config()
         
-        # Khởi tạo các module
-        self.gesture_detector = GestureDetector(self.config)
+        # Khởi tạo mô hình nhận diện cử chỉ YOLOv8 tự huấn luyện
+        self.gesture_detector = YOLOGestureDetector(self.config)
+        self.detector_type = "YOLOv8 Custom"
         self.action_executor = ActionExecutor(on_action_callback=self._on_action_executed)
         self.hud_toast = HUDToast(self.root)
         self.mini_overlay = MiniOverlayWindow(self.root, on_close_callback=self._on_mini_overlay_closed)
@@ -213,6 +215,21 @@ class ModernGestureApp:
         self.preset_combo.pack(side="left")
         self.preset_combo.bind("<<ComboboxSelected>>", self._on_preset_change)
 
+        # Huy hiệu hiển thị Model AI đang chạy
+        engine_bg = "#DCFCE7" if "YOLO" in self.detector_type else "#F1F5F9"
+        engine_fg = "#15803D" if "YOLO" in self.detector_type else "#475569"
+        engine_text = f"⚡ {self.detector_type}"
+        lbl_ai_engine = tk.Label(
+            preset_box,
+            text=engine_text,
+            font=("Segoe UI", 8, "bold"),
+            bg=engine_bg,
+            fg=engine_fg,
+            padx=8,
+            pady=2
+        )
+        lbl_ai_engine.pack(side="left", padx=(10, 0))
+
         # Nút Bật / Khóa Cử Chỉ Nhanh
         is_locked_now = getattr(self.gesture_detector, "is_locked", False)
         lock_bg = "#FEE2E2" if is_locked_now else "#DCFCE7"
@@ -236,28 +253,6 @@ class ModernGestureApp:
         )
         self.btn_lock_toggle.pack(side="right", padx=(10, 16), pady=14)
 
-        # Nút Bật / Tắt Chuột Ảo (Air Mouse Mode)
-        is_mouse_on = self.config.get("enable_air_mouse", False)
-        mouse_bg = "#DBEAFE" if is_mouse_on else self.bg_panel
-        mouse_fg = self.accent_blue if is_mouse_on else "#334155"
-        mouse_text = "🖱️ Chuột Ảo: BẬT" if is_mouse_on else "🖱️ Chuột Ảo: TẮT"
-
-        self.btn_air_mouse_toggle = tk.Button(
-            header_frame,
-            text=mouse_text,
-            font=("Segoe UI", 9, "bold"),
-            bg=mouse_bg,
-            fg=mouse_fg,
-            activebackground="#BFDBFE",
-            activeforeground=self.accent_blue,
-            bd=0,
-            relief="flat",
-            padx=12,
-            pady=6,
-            cursor="hand2",
-            command=self._toggle_air_mouse
-        )
-        self.btn_air_mouse_toggle.pack(side="right", padx=6, pady=14)
 
         # Nút Bật / Tắt Camera (Neutral slate style)
         self.btn_camera_toggle = tk.Button(
@@ -372,21 +367,21 @@ class ModernGestureApp:
         )
         chk_flip.pack(side="left", padx=12)
 
-        # Checkbox Skeleton
-        self.var_skeleton = tk.BooleanVar(value=self.config.get("show_skeleton", True))
-        chk_skel = tk.Checkbutton(
+        # Checkbox Bounding Box YOLO
+        self.var_bbox = tk.BooleanVar(value=self.config.get("show_bbox", True))
+        chk_bbox = tk.Checkbutton(
             cam_tools,
-            text="Hiện khung xương tay",
-            variable=self.var_skeleton,
+            text="Hiện khung nhận diện (Bounding Box)",
+            variable=self.var_bbox,
             bg=self.bg_card,
             fg=self.fg_text,
             selectcolor=self.bg_panel,
             activebackground=self.bg_card,
             activeforeground=self.fg_text,
             font=("Segoe UI", 9),
-            command=self._on_skeleton_change
+            command=self._on_bbox_change
         )
-        chk_skel.pack(side="left")
+        chk_bbox.pack(side="left")
 
         # ================= CỘT PHẢI: TABS CONTROL =================
         right_frame = tk.Frame(
@@ -401,20 +396,17 @@ class ModernGestureApp:
         self.notebook = ttk.Notebook(right_frame)
         self.notebook.pack(fill="both", expand=True, padx=6, pady=6)
 
-        # 4 Tabs
+        # 3 Tabs
         self.tab_dashboard = tk.Frame(self.notebook, bg=self.bg_card)
         self.tab_mappings = tk.Frame(self.notebook, bg=self.bg_card)
-        self.tab_mouse = tk.Frame(self.notebook, bg=self.bg_card)
         self.tab_settings = tk.Frame(self.notebook, bg=self.bg_card)
 
         self.notebook.add(self.tab_dashboard, text="  📊 Bảng Điều Khiển  ")
         self.notebook.add(self.tab_mappings, text="  🎮 Ánh Xạ Cử Chỉ  ")
-        self.notebook.add(self.tab_mouse, text="  🖱️ Chuột Ảo  ")
         self.notebook.add(self.tab_settings, text="  ⚙️ Cài Đặt Hệ Thống  ")
 
         self._build_dashboard_tab()
         self._build_mappings_tab()
-        self._build_mouse_tab()
         self._build_settings_tab()
 
     # -------------------------------------------------------------
@@ -551,28 +543,33 @@ class ModernGestureApp:
         self.log_listbox.pack(side="left", fill="both", expand=True)
 
     def _update_guide_text(self):
-        """Cập nhật văn bản hướng dẫn nhanh theo preset."""
+        """Cập nhật văn bản hướng dẫn nhanh theo preset YOLOv8."""
         preset = self.preset_var.get()
         if preset == "youtube":
             guide = (
-                "• ✋ Xòe tay / ✊ Nắm đấm : Play / Pause video (Phím Space)\n"
-                "• ☝️ Trỏ lên / 👇 Trỏ xuống : Tăng / Giảm âm lượng (+ / -)\n"
-                "• 👉 Gạt phải / 👈 Gạt trái : Tua tới 10s / Tua lùi 10s (Right / Left)\n"
-                "• 👆 Vuốt lên : Chuyển video kế tiếp (Shift + N)\n"
-                "• 👌 Chắp 2 ngón (OK) : Bật/Tắt toàn màn hình (Phím F)\n"
-                "• ✌️ Giữ Peace 1.5s : Bật / Khóa cử chỉ (Chống kích hoạt nhầm khi uống nước)"
+                "• ✋ Xòe bàn tay (palm) : Play / Pause video (Phím Space)\n"
+                "• ✊ Nắm đấm (fist) : Bật / Tắt tiếng (Phím M)\n"
+                "• ✌️ Chữ V (peace) : Tua tới 10s (Phím Mũi tên phải)\n"
+                "• 👌 Dấu OK (ok) : Tua lùi 10s (Phím Mũi tên trái)\n"
+                "• 👍 Ngón cái lên (thumbs_up) : Tăng âm lượng hệ thống (+)\n"
+                "• 👎 Ngón cái xuống (thumbs_down) : Giảm âm lượng hệ thống (-)\n"
+                "• 🔒 Giữ Chữ V 1.5s : Bật / Khóa nhận diện (Chống kích hoạt nhầm khi nói chuyện)"
             )
         elif preset == "tiktok":
             guide = (
-                "• 👆 Vuốt lên (Swipe Up) : Lướt video tiếp theo (Down / Cuộn trang)\n"
-                "• 👇 Vuốt xuống (Swipe Down) : Xem lại video trước (Up)\n"
-                "• 👍 Thumbs Up / 🤙 Ngón út : Thả tim video (Phím L)\n"
-                "• 🤫 Đặt ngón trỏ lên môi / ✊ Nắm đấm : Tắt / Bật tiếng (Phím M)\n"
-                "• ✋ Xòe bàn tay : Tạm dừng / Phát video (Space)\n"
-                "• ✌️ Giữ Peace 1.5s : Bật / Khóa cử chỉ an toàn"
+                "• ✌️ Chữ V (peace) : Video tiếp theo / Lướt xuống (Phím Down)\n"
+                "• 👌 Dấu OK (ok) : Video trước đó / Quay lại (Phím Up)\n"
+                "• 👍 Ngón cái lên (thumbs_up) : Thả tim / Like video (Phím L)\n"
+                "• ✋ Xòe bàn tay (palm) : Tạm dừng / Phát tiếp (Phím Space)\n"
+                "• ✊ Nắm đấm (fist) : Bật / Tắt tiếng (Phím M)\n"
+                "• 👎 Ngón cái xuống (thumbs_down) : Giảm âm lượng hệ thống (-)\n"
+                "• 🔒 Giữ Chữ V 1.5s : Bật / Khóa nhận diện an toàn"
             )
         else:
-            guide = "Chế độ Tùy biến: Tự do gán cử chỉ sang phím tắt mong muốn ở tab 'Ánh Xạ Cử Chỉ'."
+            guide = (
+                "Chế độ Tùy biến: Tự do chọn và gán phím tắt cho 6 cử chỉ YOLOv8 ở tab 'Ánh Xạ Cử Chỉ'.\n"
+                "• 🔒 Giữ cử chỉ Chữ V trong 1.5 giây để Bật/Khóa nhận diện an toàn."
+            )
         self.lbl_mode_guide.config(text=guide)
 
     # -------------------------------------------------------------
@@ -812,199 +809,7 @@ class ModernGestureApp:
             self._populate_mappings_tree()
             messagebox.showinfo("Thông báo", f"Đã khôi phục cài đặt mặc định cho chế độ '{preset_key}'.")
 
-    # -------------------------------------------------------------
-    # TAB: CHUỘT ẢO (AIR MOUSE CONTROLLER)
-    # -------------------------------------------------------------
-    def _build_mouse_tab(self):
-        container = tk.Frame(self.tab_mouse, bg=self.bg_card)
-        container.pack(fill="both", expand=True, padx=14, pady=10)
 
-        # 1. Khối Công tắc Bật/Tắt & Trạng thái hoạt động
-        status_group = tk.LabelFrame(
-            container,
-            text=" 🖱️ Trạng Thái Điều Khiển Chuột Ảo ",
-            font=("Segoe UI", 9, "bold"),
-            bg=self.bg_card,
-            fg=self.accent_blue,
-            highlightbackground=self.border_color,
-            highlightthickness=1,
-            padx=12,
-            pady=10
-        )
-        status_group.pack(fill="x", pady=(0, 8))
-
-        row_toggle = tk.Frame(status_group, bg=self.bg_card)
-        row_toggle.pack(fill="x", pady=4)
-
-        is_mouse_on = self.config.get("enable_air_mouse", False)
-        self.btn_mouse_mode_large = tk.Button(
-            row_toggle,
-            text="🟢 ĐANG BẬT CHUỘT ẢO" if is_mouse_on else "⚪ ĐANG TẮT (CHẾ ĐỘ MEDIA)",
-            font=("Segoe UI", 10, "bold"),
-            bg="#DBEAFE" if is_mouse_on else self.bg_panel,
-            fg=self.accent_blue if is_mouse_on else "#334155",
-            activebackground="#BFDBFE",
-            bd=0,
-            relief="flat",
-            padx=16,
-            pady=8,
-            cursor="hand2",
-            command=self._toggle_air_mouse
-        )
-        self.btn_mouse_mode_large.pack(side="left", padx=(0, 15))
-
-        state_box = tk.Frame(row_toggle, bg="#F8FAFC", highlightbackground=self.border_color, highlightthickness=1, padx=12, pady=6)
-        state_box.pack(side="left", fill="x", expand=True)
-
-        tk.Label(
-            state_box,
-            text="Hành động tức thời:",
-            font=("Segoe UI", 8, "bold"),
-            bg="#F8FAFC",
-            fg=self.fg_sub
-        ).pack(anchor="w")
-
-        self.lbl_mouse_live_state = tk.Label(
-            state_box,
-            text="Đang chờ ngón tay...",
-            font=("Segoe UI", 11, "bold"),
-            bg="#F8FAFC",
-            fg=self.accent_blue
-        )
-        self.lbl_mouse_live_state.pack(anchor="w")
-
-        # 2. Khối Tinh chỉnh Độ nhạy & Khử rung
-        tune_group = tk.LabelFrame(
-            container,
-            text=" 🎚️ Tinh Chỉnh Độ Nhạy & Khử Rung Con Trỏ ",
-            font=("Segoe UI", 9, "bold"),
-            bg=self.bg_card,
-            fg=self.fg_text,
-            highlightbackground=self.border_color,
-            highlightthickness=1,
-            padx=12,
-            pady=8
-        )
-        tune_group.pack(fill="x", pady=6)
-
-        # Slider Tốc độ chuột
-        self.scale_mouse_speed = self._create_slider_row(
-            tune_group, "Tốc độ con trỏ (Mouse Speed):",
-            from_=0.5, to=2.5, resolution=0.05, default=self.config.get("mouse_speed", 1.25), unit="x"
-        )
-
-        # Slider Khử rung & Làm mượt
-        self.scale_mouse_smooth = self._create_slider_row(
-            tune_group, "Khử rung & Làm mượt (Smooth):",
-            from_=0.3, to=0.90, resolution=0.05, default=self.config.get("mouse_smooth", 0.65), unit=""
-        )
-
-        # Slider Tốc độ cuộn
-        self.scale_mouse_scroll = self._create_slider_row(
-            tune_group, "Tốc độ cuộn trang (Scroll Speed):",
-            from_=15, to=80, resolution=5, default=self.config.get("mouse_scroll_speed", 45), unit="px"
-        )
-
-        btn_save_mouse = tk.Button(
-            tune_group,
-            text="💾 Áp Dụng & Lưu Cài Đặt Chuột",
-            font=("Segoe UI", 9, "bold"),
-            bg=self.accent_blue,
-            fg="#FFFFFF",
-            activebackground="#1D4ED8",
-            bd=0,
-            relief="flat",
-            padx=14,
-            pady=6,
-            cursor="hand2",
-            command=self._save_mouse_settings
-        )
-        btn_save_mouse.pack(anchor="e", pady=(4, 6))
-
-        # 3. Bảng Hướng Dẫn Cử Chỉ Chuột Ảo
-        guide_group = tk.LabelFrame(
-            container,
-            text=" 💡 Bảng Hướng Dẫn Cử Chỉ Điều Khiển Chuột Không Chạm ",
-            font=("Segoe UI", 9, "bold"),
-            bg=self.bg_card,
-            fg=self.accent_amber,
-            highlightbackground=self.border_color,
-            highlightthickness=1,
-            padx=12,
-            pady=8
-        )
-        guide_group.pack(fill="both", expand=True, pady=(6, 2))
-
-        guide_content = (
-            "• ☝️ Chỉ ngón trỏ giơ lên        : Di chuyển con trỏ chuột mượt mà (Có khử rung thích ứng).\n"
-            "• 👌 Chụm ngón cái & ngón trỏ   : Click chuột trái (Khóa tọa độ 160ms chống trượt).\n"
-            "• 🤏 Chụm giữ ngón cái & trỏ >0.35s: Bật chế độ Kéo Thả (Drag & Drop) cửa sổ hoặc bôi đen.\n"
-            "• ✌️ Chụm ngón cái & ngón giữa   : Click chuột phải (Mở Menu ngữ cảnh).\n"
-            "• 👆👆 Giơ 2 ngón trỏ & giữa     : Nâng lên / Hạ xuống để Cuộn trang web (Scroll Up/Down).\n"
-            "• ✋ Xòe bàn tay / ✊ Nắm đấm    : Dừng chuột / Chế độ nghỉ (Thoải mái hạ tay xuống bàn).\n"
-            "------------------------------------------------------------------------------------\n"
-            "💡 MẸO CHỐNG MỎI TAY: Hãy đặt khuỷu tay lên mặt bàn và chỉ lắc nhẹ cổ tay trong\n"
-            "   vùng khung viền chữ nhật màu xanh trên màn hình camera."
-        )
-        lbl_guide = tk.Label(
-            guide_group,
-            text=guide_content,
-            font=("Segoe UI", 9),
-            bg=self.bg_card,
-            fg="#334155",
-            justify="left",
-            anchor="w"
-        )
-        lbl_guide.pack(fill="both", expand=True, padx=4, pady=4)
-
-    def _toggle_air_mouse(self):
-        """Bật/Tắt chế độ Chuột Ảo (Air Mouse)."""
-        new_state = not self.config.get("enable_air_mouse", False)
-        self.config["enable_air_mouse"] = new_state
-        save_config(self.config)
-        self.gesture_detector.update_settings(self.config)
-        self._sync_mouse_ui_state(new_state)
-
-        status_msg = "ĐÃ BẬT CHẾ ĐỘ CHUỘT ẢO" if new_state else "ĐÃ TẮT CHẾ ĐỘ CHUỘT (VỀ MEDIA)"
-        subtext = "Ưu tiên điều khiển con trỏ máy tính" if new_state else "Sẵn sàng nhận lệnh YouTube / TikTok"
-        if self.config.get("enable_toast", True):
-            self.hud_toast.show("🖱️" if new_state else "📺", status_msg, subtext)
-
-    def _sync_mouse_ui_state(self, is_on):
-        """Đồng bộ trạng thái nút bấm Chuột Ảo trên Header và Tab Chuột."""
-        if is_on:
-            self.btn_air_mouse_toggle.config(
-                text="🖱️ Chuột Ảo: BẬT",
-                bg="#DBEAFE",
-                fg=self.accent_blue
-            )
-            if hasattr(self, "btn_mouse_mode_large"):
-                self.btn_mouse_mode_large.config(
-                    text="🟢 ĐANG BẬT CHUỘT ẢO",
-                    bg="#DBEAFE",
-                    fg=self.accent_blue
-                )
-        else:
-            self.btn_air_mouse_toggle.config(
-                text="🖱️ Chuột Ảo: TẮT",
-                bg=self.bg_panel,
-                fg="#334155"
-            )
-            if hasattr(self, "btn_mouse_mode_large"):
-                self.btn_mouse_mode_large.config(
-                    text="⚪ ĐANG TẮT (CHẾ ĐỘ MEDIA)",
-                    bg=self.bg_panel,
-                    fg="#334155"
-                )
-
-    def _save_mouse_settings(self):
-        """Lưu các tham số độ nhạy chuột."""
-        self.config["mouse_speed"] = float(self.scale_mouse_speed.get())
-        self.config["mouse_smooth"] = float(self.scale_mouse_smooth.get())
-        self.config["mouse_scroll_speed"] = int(self.scale_mouse_scroll.get())
-        save_config(self.config)
-        self.gesture_detector.update_settings(self.config)
-        messagebox.showinfo("Chuột Ảo", "Đã lưu cài đặt độ nhạy chuột thành công!")
 
     # -------------------------------------------------------------
     # TAB 3: CÀI ĐẶT HỆ THỐNG & ĐỘ NHẠY
@@ -1093,13 +898,7 @@ class ModernGestureApp:
             from_=0.5, to=0.95, resolution=0.05, default=self.config.get("detection_confidence", 0.75), unit=""
         )
 
-        # Slider Swipe Threshold
-        self.scale_swipe = self._create_slider_row(
-            slider_group, "Ngưỡng gạt tay (Swipe Sensitivity):",
-            from_=0.08, to=0.25, resolution=0.01, default=self.config.get("swipe_threshold", 0.12), unit=""
-        )
-
-        # 3. Tùy chọn Visual Feedback Toast
+        # 3. Tùy chọn Trải nghiệm người dùng (UX)
         ux_group = tk.LabelFrame(
             container,
             text=" 🔔 Trải Nghiệm Người Dùng (UX) ",
@@ -1126,6 +925,20 @@ class ModernGestureApp:
             font=("Segoe UI", 9)
         )
         chk_toast.pack(anchor="w")
+
+        chk_bbox_setting = tk.Checkbutton(
+            ux_group,
+            text="Hiện khung nhận diện Bounding Box quanh bàn tay trên Camera",
+            variable=self.var_bbox,
+            bg=self.bg_card,
+            fg=self.fg_text,
+            selectcolor=self.bg_panel,
+            activebackground=self.bg_card,
+            activeforeground=self.fg_text,
+            font=("Segoe UI", 9),
+            command=self._on_bbox_change
+        )
+        chk_bbox_setting.pack(anchor="w", pady=(4, 0))
 
         # Nút Lưu tất cả cài đặt
         btn_box = tk.Frame(container, bg=self.bg_card)
@@ -1237,7 +1050,7 @@ class ModernGestureApp:
 
         lbl_author = tk.Label(
             self.status_bar,
-            text="MediaPipe Hands + PyAutoGUI Controller",
+            text="YOLOv8 Custom Gesture AI + PyAutoGUI Controller",
             font=("Segoe UI", 8),
             bg=self.bg_panel,
             fg=self.fg_sub
@@ -1333,15 +1146,9 @@ class ModernGestureApp:
         """Hiển thị frame OpenCV lên Tkinter Label."""
         try:
             # Cập nhật thông tin cử chỉ lên thẻ trạng thái
-            is_air_mouse = self.config.get("enable_air_mouse", False)
             if is_locked:
                 self.lbl_current_gesture.config(text="🔒 ĐÃ KHÓA (CHẾ ĐỘ CHỜ)", fg=self.accent_red)
                 self.lbl_cd_status.config(text="💤 Hệ thống đang chờ mở khóa (Giữ chữ V ✌️ 1.5s)", fg=self.accent_amber)
-            elif is_air_mouse:
-                self.lbl_current_gesture.config(text=f"🖱️ {detected_gesture}", fg=self.accent_blue)
-                self.lbl_cd_status.config(text="⚡ Chế độ Chuột Ảo đang hoạt động (Ưu tiên con trỏ)", fg=self.accent_green)
-                if hasattr(self, "lbl_mouse_live_state"):
-                    self.lbl_mouse_live_state.config(text=detected_gesture.replace("MOUSE: ", ""))
             elif detected_gesture:
                 g_vi = GESTURE_NAMES_VI.get(detected_gesture, detected_gesture)
                 self.lbl_current_gesture.config(text=f"✨ {g_vi}", fg=self.accent_blue)
@@ -1444,8 +1251,8 @@ class ModernGestureApp:
         save_config(self.config)
         self.gesture_detector.update_settings(self.config)
 
-    def _on_skeleton_change(self):
-        self.config["show_skeleton"] = self.var_skeleton.get()
+    def _on_bbox_change(self):
+        self.config["show_bbox"] = self.var_bbox.get()
         save_config(self.config)
         self.gesture_detector.update_settings(self.config)
 
@@ -1462,18 +1269,9 @@ class ModernGestureApp:
         self.config["cooldown"] = float(self.scale_cooldown.get())
         self.config["lock_hold_time"] = float(self.scale_lock_hold.get())
         self.config["detection_confidence"] = float(self.scale_confidence.get())
-        self.config["tracking_confidence"] = float(self.scale_confidence.get())
-        self.config["swipe_threshold"] = float(self.scale_swipe.get())
         self.config["enable_toast"] = self.var_toast.get()
         self.config["flip_mirror"] = self.var_flip.get()
-        self.config["show_skeleton"] = self.var_skeleton.get()
-
-        if hasattr(self, "scale_mouse_speed"):
-            self.config["mouse_speed"] = float(self.scale_mouse_speed.get())
-        if hasattr(self, "scale_mouse_smooth"):
-            self.config["mouse_smooth"] = float(self.scale_mouse_smooth.get())
-        if hasattr(self, "scale_mouse_scroll"):
-            self.config["mouse_scroll_speed"] = int(self.scale_mouse_scroll.get())
+        self.config["show_bbox"] = self.var_bbox.get()
 
         save_config(self.config)
         self.gesture_detector.update_settings(self.config)
@@ -1486,23 +1284,15 @@ class ModernGestureApp:
             self.gesture_detector.update_settings(self.config)
             self.preset_var.set(self.config.get("current_preset", "youtube"))
             self.var_flip.set(self.config.get("flip_mirror", True))
-            self.var_skeleton.set(self.config.get("show_skeleton", True))
+            self.var_bbox.set(self.config.get("show_bbox", True))
             self.var_toast.set(self.config.get("enable_toast", True))
             self.scale_cooldown.set(self.config.get("cooldown", 0.8))
             self.scale_lock_hold.set(self.config.get("lock_hold_time", 1.5))
-            self.scale_confidence.set(self.config.get("detection_confidence", 0.75))
-            self.scale_swipe.set(self.config.get("swipe_threshold", 0.12))
-            
-            if hasattr(self, "scale_mouse_speed"):
-                self.scale_mouse_speed.set(self.config.get("mouse_speed", 1.25))
-            if hasattr(self, "scale_mouse_smooth"):
-                self.scale_mouse_smooth.set(self.config.get("mouse_smooth", 0.65))
-            if hasattr(self, "scale_mouse_scroll"):
-                self.scale_mouse_scroll.set(self.config.get("mouse_scroll_speed", 45))
-            self._sync_mouse_ui_state(self.config.get("enable_air_mouse", False))
+            self.scale_confidence.set(self.config.get("detection_confidence", 0.65))
 
             self._populate_mappings_tree()
             self._update_guide_text()
+            messagebox.showinfo("Đã khôi phục", "Hệ thống đã trở về cài đặt ban đầu.")
             messagebox.showinfo("Đã khôi phục", "Hệ thống đã trở về cài đặt ban đầu.")
 
     def on_closing(self):

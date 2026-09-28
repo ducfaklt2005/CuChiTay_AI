@@ -28,3 +28,9 @@ $RECYCLE.BIN/
 
 # Logs
 *.log
+
+# Large Datasets & Archives (keep weights/ tracked)
+dataset_raw/
+dataset_yolo/
+*.zip
+*.tar.gz

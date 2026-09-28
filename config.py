@@ -1,6 +1,7 @@
 """
 Module Quản lý Cấu hình & Ánh xạ Cử chỉ (Config Manager)
-Hỗ trợ lưu/tải cài đặt JSON và các Preset định sẵn cho YouTube và TikTok/Shorts.
+Hỗ trợ lưu/tải cài đặt JSON và các Preset định sẵn cho YouTube và TikTok/Shorts
+với mô hình YOLOv8 (6 cử chỉ chuẩn).
 """
 
 import os
@@ -12,50 +13,34 @@ DEFAULT_CONFIG = {
     "current_preset": "youtube",
     "camera_index": 0,
     "flip_mirror": True,
-    "detection_confidence": 0.75,
-    "tracking_confidence": 0.75,
+    "detection_confidence": 0.65,
     "cooldown": 0.8,
     "lock_hold_time": 1.5,
-    "swipe_threshold": 0.10,  # Tỷ lệ so với chiều rộng/cao khung hình
     "lock_gesture": "PEACE_SIGN",
-    "show_skeleton": True,
+    "show_bbox": True,
     "enable_toast": True,
     "enable_sound_beep": False,
-    "enable_air_mouse": False,
-    "mouse_speed": 1.25,
-    "mouse_smooth": 0.65,
-    "mouse_scroll_speed": 45,
     "presets": {
         "youtube": {
-            "name": "YouTube (Video Dài)",
+            "name": "YouTube (Xem Video)",
             "mappings": {
-                "OPEN_PALM": {"action": "Play / Pause", "key": "space", "icon": "⏯️", "desc": "Xòe bàn tay: Bật/Tắt video"},
-                "FIST": {"action": "Tắt / Mở Tiếng", "key": "m", "icon": "🔇", "desc": "Nắm đấm: Bật/Tắt tiếng"},
-                "POINTING_UP": {"action": "Tăng Âm Lượng", "key": "volumeup", "icon": "🔊", "desc": "Ngón trỏ lên: Tăng âm"},
-                "POINTING_DOWN": {"action": "Giảm Âm Lượng", "key": "volumedown", "icon": "🔉", "desc": "Ngón trỏ xuống: Giảm âm"},
+                "OPEN_PALM": {"action": "Play / Pause", "key": "space", "icon": "⏯️", "desc": "Xòe bàn tay: Bật / Tắt video"},
+                "FIST": {"action": "Tắt / Mở Tiếng", "key": "m", "icon": "🔇", "desc": "Nắm đấm: Mute / Bật tiếng"},
+                "PEACE_SIGN": {"action": "Tua Tới (+10s)", "key": "right", "icon": "⏩", "desc": "Chữ V (2 ngón): Tua tới 10s"},
+                "OK_PINCH": {"action": "Tua Lùi (-10s)", "key": "left", "icon": "⏪", "desc": "Dấu OK: Tua lùi 10s"},
                 "THUMBS_UP": {"action": "Tăng Âm Lượng", "key": "volumeup", "icon": "🔊", "desc": "Ngón cái lên: Tăng âm"},
-                "THUMBS_DOWN": {"action": "Giảm Âm Lượng", "key": "volumedown", "icon": "🔉", "desc": "Ngón cái xuống: Giảm âm"},
-                "SWIPE_RIGHT": {"action": "Tua Tới (+10s)", "key": "right", "icon": "⏩", "desc": "Gạt tay phải: Tua tới 10s"},
-                "SWIPE_LEFT": {"action": "Tua Lùi (-10s)", "key": "left", "icon": "⏪", "desc": "Gạt tay trái: Tua lùi 10s"},
-                "SWIPE_UP": {"action": "Video Tiếp Theo", "key": "shift+n", "icon": "⏭️", "desc": "Vuốt lên: Chuyển video kế tiếp"},
-                "OK_PINCH": {"action": "Toàn Màn Hình", "key": "f", "icon": "⛶", "desc": "Chắp 2 ngón (OK): Bật/Tắt toàn màn hình"},
-                "SHH_GESTURE": {"action": "Tắt / Mở Tiếng", "key": "m", "icon": "🔇", "desc": "Ký hiệu Suỵt: Tắt/Bật tiếng"},
-                "PINKY_UP": {"action": "Thả Tim / Like", "key": "l", "icon": "💖", "desc": "Ngón út giơ lên: Thả tim/Like"}
+                "THUMBS_DOWN": {"action": "Giảm Âm Lượng", "key": "volumedown", "icon": "🔉", "desc": "Ngón cái xuống: Giảm âm"}
             }
         },
         "tiktok": {
-            "name": "TikTok / YouTube Shorts (Cuộn)",
+            "name": "TikTok / Shorts (Lướt Video)",
             "mappings": {
-                "SWIPE_UP": {"action": "Video Tiếp Theo", "key": "down", "icon": "⬇️", "desc": "Vuốt tay lên: Cuộn video tiếp"},
-                "SWIPE_DOWN": {"action": "Video Trước Đó", "key": "up", "icon": "⬆️", "desc": "Vuốt tay xuống: Quay lại video trước"},
-                "THUMBS_UP": {"action": "TCác cử chỉ động đang bị nhầm lẫn nhiều, cử chỉ vuốt lên/xuống  để xem video tiếp theo trong tiktok vàhả Tim / Like", "key": "l", "icon": "💖", "desc": "Thành công / Like: Thả tim video"},
-                "PINKY_UP": {"action": "Thả Tim / Like", "key": "l", "icon": "💖", "desc": "Ngón út: Thả tim video"},
-                "OPEN_PALM": {"action": "Play / Pause", "key": "space", "icon": "⏯️", "desc": "Xòe bàn tay: Bật/Tắt video"},
+                "PEACE_SIGN": {"action": "Video Tiếp Theo", "key": "down", "icon": "⬇️", "desc": "Chữ V (2 ngón): Video kế tiếp"},
+                "OK_PINCH": {"action": "Video Trước Đó", "key": "up", "icon": "⬆️", "desc": "Dấu OK: Video trước đó"},
+                "THUMBS_UP": {"action": "Thả Tim / Like", "key": "l", "icon": "💖", "desc": "Ngón cái lên: Thả tim video"},
+                "OPEN_PALM": {"action": "Play / Pause", "key": "space", "icon": "⏯️", "desc": "Xòe bàn tay: Bật / Tắt video"},
                 "FIST": {"action": "Tắt / Mở Tiếng", "key": "m", "icon": "🔇", "desc": "Nắm đấm: Mute tiếng"},
-                "POINTING_UP": {"action": "Tăng Âm Lượng", "key": "volumeup", "icon": "🔊", "desc": "Ngón trỏ lên: Tăng âm"},
-                "POINTING_DOWN": {"action": "Giảm Âm Lượng", "key": "volumedown", "icon": "🔉", "desc": "Ngón trỏ xuống: Giảm âm"},
-                "SHH_GESTURE": {"action": "Tắt / Mở Tiếng", "key": "m", "icon": "🔇", "desc": "Ký hiệu Suỵt: Mute tiếng"},
-                "OK_PINCH": {"action": "Toàn Màn Hình", "key": "f", "icon": "⛶", "desc": "OK Sign: Toàn màn hình"}
+                "THUMBS_DOWN": {"action": "Giảm Âm Lượng", "key": "volumedown", "icon": "🔉", "desc": "Ngón cái xuống: Giảm âm"}
             }
         },
         "custom": {
@@ -63,36 +48,22 @@ DEFAULT_CONFIG = {
             "mappings": {
                 "OPEN_PALM": {"action": "Play / Pause", "key": "space", "icon": "⏯️", "desc": "Xòe bàn tay: Play/Pause"},
                 "FIST": {"action": "Tắt / Mở Tiếng", "key": "m", "icon": "🔇", "desc": "Nắm đấm: Mute"},
-                "POINTING_UP": {"action": "Tăng Âm Lượng", "key": "volumeup", "icon": "🔊", "desc": "Ngón trỏ lên: Tăng âm"},
-                "POINTING_DOWN": {"action": "Giảm Âm Lượng", "key": "volumedown", "icon": "🔉", "desc": "Ngón trỏ xuống: Giảm âm"},
-                "THUMBS_UP": {"action": "Thả Tim / Like", "key": "l", "icon": "💖", "desc": "Thumbs Up: Like"},
-                "THUMBS_DOWN": {"action": "Giảm Âm Lượng", "key": "volumedown", "icon": "🔉", "desc": "Thumbs Down: Giảm âm"},
-                "SWIPE_RIGHT": {"action": "Tua Tới", "key": "right", "icon": "⏩", "desc": "Gạt phải: Tua tới"},
-                "SWIPE_LEFT": {"action": "Tua Lùi", "key": "left", "icon": "⏪", "desc": "Gạt trái: Tua lùi"},
-                "SWIPE_UP": {"action": "Video Tiếp Theo", "key": "down", "icon": "⏭️", "desc": "Vuốt lên: Tiếp theo"},
-                "SWIPE_DOWN": {"action": "Video Trước", "key": "up", "icon": "⏮️", "desc": "Vuốt xuống: Video trước"},
-                "OK_PINCH": {"action": "Toàn Màn Hình", "key": "f", "icon": "⛶", "desc": "Pinch/OK: Fullscreen"},
-                "SHH_GESTURE": {"action": "Tắt / Mở Tiếng", "key": "m", "icon": "🔇", "desc": "Suỵt: Mute"}
+                "PEACE_SIGN": {"action": "Tua Tới / Next", "key": "right", "icon": "⏩", "desc": "Chữ V: Tua tới / Tiếp theo"},
+                "OK_PINCH": {"action": "Toàn Màn Hình", "key": "f", "icon": "⛶", "desc": "Dấu OK: Bật/Tắt Fullscreen"},
+                "THUMBS_UP": {"action": "Tăng Âm Lượng", "key": "volumeup", "icon": "🔊", "desc": "Ngón cái lên: Tăng âm"},
+                "THUMBS_DOWN": {"action": "Giảm Âm Lượng", "key": "volumedown", "icon": "🔉", "desc": "Ngón cái xuống: Giảm âm"}
             }
         }
     }
 }
 
 GESTURE_NAMES_VI = {
-    "OPEN_PALM": "Xòe bàn tay (5 ngón)",
-    "FIST": "Nắm đấm (0 ngón)",
-    "POINTING_UP": "Ngón trỏ chỉ lên",
-    "POINTING_DOWN": "Ngón trỏ chỉ xuống",
-    "THUMBS_UP": "Ngón cái giơ lên (Thumbs Up)",
-    "THUMBS_DOWN": "Ngón cái chúc xuống (Thumbs Down)",
-    "PEACE_SIGN": "Chữ V (2 ngón tay - Peace)",
-    "OK_PINCH": "Chắp 2 ngón (OK / Pinch)",
-    "PINKY_UP": "Ngón út giơ lên",
-    "SHH_GESTURE": "Ngón trỏ trước môi (Suỵt)",
-    "SWIPE_RIGHT": "Gạt tay sang phải (Swipe Right)",
-    "SWIPE_LEFT": "Gạt tay sang trái (Swipe Left)",
-    "SWIPE_UP": "Vuốt tay lên trên (Swipe Up)",
-    "SWIPE_DOWN": "Vuốt tay xuống dưới (Swipe Down)"
+    "OPEN_PALM": "Xòe bàn tay (palm)",
+    "FIST": "Nắm đấm (fist)",
+    "THUMBS_UP": "Ngón cái giơ lên (thumbs_up)",
+    "THUMBS_DOWN": "Ngón cái chúc xuống (thumbs_down)",
+    "PEACE_SIGN": "Chữ V (peace)",
+    "OK_PINCH": "Dấu OK (ok)"
 }
 
 AVAILABLE_KEYS = [
@@ -101,12 +72,12 @@ AVAILABLE_KEYS = [
     ("volumedown", "Giảm âm lượng hệ thống (Volume Down)"),
     ("right", "Mũi tên phải (Tua tới 5s / Next)"),
     ("left", "Mũi tên trái (Tua lùi 5s / Prev)"),
-    ("up", "Mũi tên lên (Video trước / Vol Up)"),
-    ("down", "Mũi tên xuống (Video tiếp / Vol Down)"),
+    ("down", "Mũi tên xuống (TikTok Video tiếp theo)"),
+    ("up", "Mũi tên lên (TikTok Video trước đó)"),
     ("f", "Phím F (Toàn màn hình)"),
     ("m", "Phím M (Tắt / Mở tiếng)"),
-    ("l", "Phím L (Thả tim / Tua tới 10s)"),
-    ("j", "Phím J (Tua lùi 10s)"),
+    ("l", "Phím L (Thả tim TikTok / Tua 10s)"),
+    ("j", "Phím J (Tua lùi 10s YouTube)"),
     ("k", "Phím K (Play / Pause YouTube)"),
     ("shift+n", "Shift + N (Video tiếp theo YouTube)"),
     ("pagedown", "Page Down (Cuộn trang xuống)"),
@@ -119,6 +90,9 @@ def load_config():
         try:
             with open(CONFIG_FILE, "r", encoding="utf-8") as f:
                 data = json.load(f)
+                # Đảm bảo cấu trúc presets khớp với YOLOv8 6 cử chỉ
+                if "presets" not in data or "youtube" not in data["presets"] or len(data["presets"]["youtube"].get("mappings", {})) != 6:
+                    data["presets"] = DEFAULT_CONFIG["presets"]
                 for k, v in DEFAULT_CONFIG.items():
                     if k not in data:
                         data[k] = v
