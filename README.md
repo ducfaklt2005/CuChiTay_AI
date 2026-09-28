@@ -1,120 +1,94 @@
-# 🖐️ AI Gesture Media Controller (Desktop App)
+# 🖐️ AI Gesture Media Controller (YOLOv8 Desktop App)
 
-Ứng dụng Desktop điều khiển đa phương tiện máy tính không chạm bằng **Cử chỉ tay AI (Hand Gestures)** sử dụng **MediaPipe Hands**, **OpenCV** và giao diện đồ họa hiện đại **Tkinter GUI**.
+Ứng dụng Desktop điều khiển máy tính và trình phát đa phương tiện không chạm bằng **Cử chỉ tay AI (Hand Gestures)** sử dụng mô hình học sâu **YOLOv8** đã huấn luyện (`weights/best.pt`), kết hợp **OpenCV** và giao diện đồ họa **Tkinter GUI**.
 
 ---
 
-## 🌟 1. Nhóm Chức Năng Điều Khiển Nền Tảng (Media Controls)
+## 🌟 1. Danh Sách Cử Chỉ & Chức Năng (YOLOv8 Model)
 
-Ứng dụng hỗ trợ 3 chế độ cấu hình linh hoạt (Preset):
-- **YouTube (Video dài)**
-- **TikTok / YouTube Shorts (Video ngắn / Dạng cuộn)**
-- **Custom (Tùy biến tự do)**
+Ứng dụng hỗ trợ các cấu hình linh hoạt (Presets): **YouTube**, **TikTok / Shorts** và **Custom tùy biến**.
 
-### 🎥 Dành cho YouTube (Video Dài)
-| Cử chỉ | Hành động mô phỏng | Phím tắt hệ thống |
+### 🎥 Chế độ YouTube (Video Dài)
+| Cử chỉ YOLOv8 | Hành động mô phỏng | Phím tắt hệ thống |
 | :--- | :--- | :--- |
-| ✋ **Xòe bàn tay (5 ngón)** | Phát / Tạm dừng (Play / Pause) | `Space` |
-| ✊ **Nắm đấm (0 ngón)** | Tắt tiếng / Mở tiếng (Mute / Unmute) | `M` |
-| ☝️ **Ngón trỏ chỉ lên** | Tăng âm lượng hệ thống | `Volume Up` |
-| 👇 **Ngón trỏ chỉ xuống** | Giảm âm lượng hệ thống | `Volume Down` |
-| 👍 **Thumbs Up (Ngón cái lên)** | Tăng âm lượng | `Volume Up` |
-| 👎 **Thumbs Down (Ngón cái xuống)** | Giảm âm lượng | `Volume Down` |
-| 👉 **Gạt tay sang phải (Swipe Right)** | Tua tới 10 giây | `Right Arrow` |
-| 👈 **Gạt tay sang trái (Swipe Left)** | Tua lùi 10 giây | `Left Arrow` |
-| 👆 **Vuốt tay lên trên (Swipe Up)** | Chuyển video kế tiếp | `Shift + N` |
-| 👌 **Chắp 2 ngón (OK / Pinch)** | Bật / Tắt Toàn màn hình | `F` |
-| 🤫 **Ngón trỏ trước môi (Suỵt)** | Tắt / Mở tiếng | `M` |
-| 💖 **Ngón út giơ lên (Pinky)** | Thả tim / Like video | `L` |
+| ✋ **Xòe bàn tay (`OPEN_PALM`)** | Phát / Tạm dừng (Play / Pause) | `Space` |
+| ✊ **Nắm đấm (`FIST`)** | Tắt tiếng / Bật tiếng (Mute / Unmute) | `M` |
+| ✌️ **Chữ V / 2 ngón (`PEACE_SIGN`)** | Tua tới 10 giây | `Right Arrow` |
+| 👌 **Dấu OK (`OK_PINCH`)** | Tua lùi 10 giây | `Left Arrow` |
+| 👍 **Ngón cái lên (`THUMBS_UP`)** | Tăng âm lượng hệ thống | `Volume Up` |
+| 👎 **Ngón cái xuống (`THUMBS_DOWN`)** | Giảm âm lượng hệ thống | `Volume Down` |
 
 ---
 
-### 📱 Dành cho TikTok / YouTube Shorts (Video Dạng Cuộn)
-| Cử chỉ | Hành động mô phỏng | Phím tắt hệ thống |
+### 📱 Chế độ TikTok / YouTube Shorts (Video Dạng Cuộn)
+| Cử chỉ YOLOv8 | Hành động mô phỏng | Phím tắt hệ thống |
 | :--- | :--- | :--- |
-| 👆 **Vuốt tay lên trên (Swipe Up)** | Lướt sang video kế tiếp (Cuộn xuống) | `Down Arrow` |
-| 👇 **Vuốt tay xuống dưới (Swipe Down)** | Xem lại video trước đó (Cuộn lên) | `Up Arrow` |
-| 👍 **Thumbs Up / 💖 Ngón út** | Thả tim / Like video | `L` |
-| 🤫 **Ký hiệu Suỵt / ✊ Nắm đấm** | Tắt / Bật tiếng video | `M` |
-| ✋ **Xòe bàn tay** | Tạm dừng / Tiếp tục phát | `Space` |
-| ☝️ **Ngón trỏ lên / 👇 xuống** | Tăng / Giảm âm lượng | `Volume Up / Down` |
-| 👌 **Chắp 2 ngón (OK / Pinch)** | Toàn màn hình | `F` |
+| ✌️ **Chữ V (`PEACE_SIGN`)** | Lướt sang video kế tiếp (Cuộn xuống) | `Down Arrow` |
+| 👌 **Dấu OK (`OK_PINCH`)** | Xem lại video trước đó (Cuộn lên) | `Up Arrow` |
+| 👍 **Ngón cái lên (`THUMBS_UP`)** | Thả tim / Like video | `L` |
+| ✋ **Xòe bàn tay (`OPEN_PALM`)** | Tạm dừng / Tiếp tục phát | `Space` |
+| ✊ **Nắm đấm (`FIST`)** | Tắt tiếng / Bật tiếng video | `M` |
+| 👎 **Ngón cái xuống (`THUMBS_DOWN`)** | Giảm âm lượng | `Volume Down` |
 
 ---
 
-## 🛡️ 2. Chức Năng Hệ Thống & Trải Nghiệm Người Dùng (System & UX)
+## 🛡️ 2. Chức Năng Hệ Thống & Trải Nghiệm Người Dùng (UX)
 
-1. **Chế độ Chờ / Khóa Cử Chỉ (Hold to Lock/Unlock - Anti-accidental Trigger)**:
-   - **Mục đích**: Chống trường hợp bạn vô tình đưa tay lên uống nước, gãi đầu hay nói chuyện làm ứng dụng nhận nhầm lệnh.
-   - **Cách kích hoạt**: Giơ biểu tượng chữ V (**Peace sign ✌️**) giữ nguyên trong **1.5 giây**. 
-   - Trên màn hình camera sẽ xuất hiện **vòng tròn tiến trình đếm 0% -> 100%**. Khi đủ thời gian, ứng dụng sẽ chuyển sang trạng thái:
-     - 🔒 **ĐÃ KHÓA (CHẾ ĐỘ CHỜ)**: Không bắn phím tắt ra ngoài máy tính.
-     - Giữ tiếp 1.5 giây để 🔓 **MỞ KHÓA (SẴN SÀNG NHẬN LỆNH)**.
-   - Bạn cũng có thể bấm nút **Khóa/Mở khóa nhanh** trực tiếp trên thanh Header của GUI.
-
-2. **Cơ chế Chống Lặp Lệnh (Cooldown / Debounce Delay)**:
-   - Thiết lập thời gian nghỉ giữa 2 lần nhận lệnh (mặc định **0.8 giây**, có thể tùy chỉnh từ 0.3s đến 2.5s) để tránh bị tua quá đà hoặc nhảy video liên tục.
-   - Có thanh đếm ngược Cooldown trực quan trên Camera và Dashboard.
-
-3. **Cửa Sổ Xem Trước Camera Mini Luôn Nổi (Mini Live Preview Overlay)**:
-   - Bấm nút **"📺 Cửa Sổ Mini Luôn Nổi"** trên giao diện để mở một cửa sổ camera nhỏ ở góc màn hình.
-   - Luôn hiển thị trên các ứng dụng khác (**Always on Top**), cho phép bạn vừa xem video full-screen vừa nhìn thấy phản hồi khung xương tay của mình.
-   - Có thể **nhấp giữ chuột kéo thả** đến bất cứ vị trí nào trên màn hình desktop.
-
-4. **Thông Báo Phản Hồi Trực Quan (Visual Feedback Toast / HUD)**:
-   - Khi một cử chỉ được kích hoạt thành công, một cửa sổ OSD/Toast bán trong suốt bo góc phong cách Glassmorphism sẽ xuất hiện nhẹ nhàng ở góc màn hình (VD: `🔊 Tăng Âm Lượng`, `⏯️ Play / Pause`, `⏩ Tua Tới`) rồi tự động mờ dần và biến mất sau 1.2 giây mà không làm mất focus của trình duyệt.
+1. **Khóa / Mở khóa an toàn (Hold to Lock/Unlock)**:
+   - Giữ cử chỉ chữ V (**✌️ PEACE_SIGN**) trong **1.5 giây** để khóa nhận diện (chống vô tình kích hoạt khi nói chuyện, uống nước). Giữ tiếp 1.5 giây để mở khóa lại.
+2. **Cơ chế Chống Lặp Lệnh (Cooldown / Debounce)**:
+   - Tự động giãn cách nhận lệnh (mặc định 0.8s) để không bị nhảy lệnh hoặc tua video liên tục.
+3. **Cửa sổ Camera Mini Luôn Nổi (Mini Live Preview Overlay)**:
+   - Cửa sổ nhỏ luôn nằm trên cùng (**Always on Top**), có thể kéo thả bất kỳ đâu trên màn hình để vừa xem phim vừa theo dõi cử chỉ.
+4. **Thông Báo Trực Quan (HUD Toast)**:
+   - Hiển thị Toast thông báo bán trong suốt bo góc khi nhận lệnh thành công và tự mờ dần sau 1.2s.
 
 ---
 
-## 🖱️ 3. Chế Độ Điều Khiển Chuột Ảo Không Chạm (Virtual Air Mouse)
+## 🚀 3. Hướng Dẫn Cài Đặt & Khởi Chạy (Khi Clone về máy mới)
 
-Ứng dụng tích hợp bộ điều khiển chuột không chạm thông minh, giải quyết triệt để các vấn đề rung giật và nhầm lẫn cử chỉ:
+Khi clone dự án về máy tính mới, chỉ cần thực hiện 2 bước đơn giản:
 
-### 🎮 Bảng cử chỉ điều khiển chuột:
-| Cử chỉ ngón tay | Thao tác chuột mô phỏng | Giải thích kỹ thuật |
-| :--- | :--- | :--- |
-| ☝️ **Chỉ ngón trỏ giơ lên** | **Di chuyển con trỏ chuột** | Bộ lọc làm mượt thích ứng (Adaptive Smoothing) triệt tiêu rung giật 100%, di chuyển êm như chuột vật lý. |
-| 👌 **Chụm ngón cái & ngón trỏ** | **Click chuột trái (Left Click)** | Đóng băng tọa độ 160ms (Position Freeze) chống trượt vị trí và chống nhầm thành kéo thả. |
-| 🤏 **Chụm giữ ngón cái & trỏ > 0.35s** | **Kéo thả chuột (Drag & Drop)** | Tự động giữ chuột trái để bôi đen văn bản, kéo cửa sổ hoặc di chuyển file; mở tay để thả (Drop). |
-| ✌️ **Chụm ngón cái & ngón giữa** | **Click chuột phải (Right Click)** | Mở Menu ngữ cảnh desktop/trình duyệt một cách tự nhiên. |
-| 👆👆 **Giơ 2 ngón trỏ & giữa song song** | **Cuộn trang web (Scroll Up / Down)** | Di chuyển tay lên trên để cuộn lên, hạ tay xuống để cuộn trang xuống dưới. |
-| ✋ **Xòe bàn tay (5 ngón) hoặc ✊ Nắm đấm** | **Dừng chuột (Chế độ nghỉ / Idle)** | Con trỏ đứng yên, người dùng thoải mái hạ tay xuống bàn nghỉ ngơi mà không lo chuột bay lung tung. |
-
-### 🛡️ Các công nghệ tối ưu trải nghiệm chuột:
-- **Hộp tương tác ảo (Virtual ROI Box)**: Bạn chỉ cần đặt khuỷu tay lên mặt bàn và lắc nhẹ cổ tay trong vùng khung chữ nhật màu xanh trên webcam là chuột đã đi khắp màn hình desktop mà **không gây mỏi cơ vai (Gorilla Arm)**.
-- **Tách biệt chế độ**: Khi bật Chuột Ảo, hệ thống tự động ngắt các phím tắt Media để tuyệt đối không bị xung đột (ví dụ: chụm ngón click chuột không bị kích hoạt nhầm tính năng Fullscreen F của YouTube).
-
----
-
-## ⚙️ 3. Cài Đặt & Tùy Biến (Configuration & Settings)
-
-- **Tùy biến Ánh xạ (Gesture Mapping)**: Tab "Ánh Xạ Cử Chỉ" cho phép bạn tùy ý đổi cử chỉ sang hành động và phím bấm bất kỳ theo thói quen cá nhân.
-- **Chọn Camera đầu vào (Camera Device)**: Dễ dàng chuyển đổi giữa Webcam tích hợp laptop và Webcam rời qua cổng USB (Index 0, 1, 2...).
-- **Điều chỉnh độ nhạy (Sensitivity Sliders)**:
-  - Detection Confidence & Tracking Confidence (0.50 - 0.95).
-  - Cooldown time (0.3s - 2.5s).
-  - Thời gian giữ khóa Hold Lock (1.0s - 3.0s).
-  - Ngưỡng gạt tay Swipe Threshold (0.08 - 0.25).
-- **Tự động lưu file cấu hình `gesture_config.json`**: Mọi cài đặt của bạn được lưu lại vĩnh viễn và tự động nạp lại ở lần mở tiếp theo.
-
----
-
-## 🚀 4. Hướng Dẫn Cài Đặt & Khởi Chạy
-
-### 📦 Bước 1: Cài đặt môi trường (Khi mới clone về)
-- **Cách 1 (Khuyên dùng)**: Nhấp đúp vào file **`setup_env.bat`** để tự động tạo môi trường ảo và cài đặt tất cả thư viện cần thiết từ `requirements.txt`.
-- **Cách 2 (Thủ công)**:
+### 📦 Bước 1: Cài đặt môi trường
+- **Cách 1 (Tự động 1-Click - Khuyên dùng trên Windows)**:
+  - Nhấp đúp chuột vào file **`setup_env.bat`**.
+  - Script sẽ tự động tạo thư mục môi trường ảo `venv` và cài đặt đầy đủ tất cả thư viện từ `requirements.txt`.
+- **Cách 2 (Thủ công qua dòng lệnh)**:
   ```powershell
   python -m venv venv
-  .\venv\Scripts\pip install -r requirements.txt
+  .\venv\Scripts\activate
+  pip install -r requirements.txt
   ```
 
 ---
 
 ### ▶️ Bước 2: Khởi chạy ứng dụng
-- **Cách 1**: Nhấp đúp vào file **`run_app.bat`** trong thư mục dự án.
-- **Cách 2**: Chạy qua dòng lệnh (Terminal / PowerShell):
+- **Cách 1**: Nhấp đúp chuột vào file **`run_app.bat`**.
+- **Cách 2**: Chạy qua Terminal / PowerShell:
   ```powershell
   .\venv\Scripts\python.exe main.py
   ```
 
+---
+
+## 📁 4. Cấu Trúc Dự Án (Repository Structure)
+
+```text
+CuChiTay_AI/
+├── weights/
+│   └── best.pt               # Trọng số mô hình YOLOv8 đã huấn luyện sẵn
+├── yolo_detector.py          # Module nhận diện cử chỉ bàn tay qua YOLOv8
+├── app_gui.py                # Giao diện đồ họa Tkinter (Camera, Settings, HUD)
+├── action_executor.py        # Module mô phỏng phím tắt và đa phương tiện (PyAutoGUI)
+├── config.py                 # Quản lý cấu hình, độ nhạy và presets
+├── gesture_config.json       # Tệp lưu trữ cấu hình người dùng
+├── hud.py                    # Cửa sổ thông báo nổi (HUD Toast Notification)
+├── overlay.py                # Cửa sổ xem trước Camera mini nổi (Always on Top)
+├── main.py                   # Điểm khởi chạy ứng dụng chính
+├── run_app.bat               # Script khởi chạy ứng dụng 1-click
+├── setup_env.bat             # Script tự động tạo venv và cài thư viện 1-click
+├── requirements.txt          # Danh sách thư viện Python cần thiết
+├── capture_dataset.py        # Tool hỗ trợ thu thập dữ liệu ảnh cử chỉ
+├── auto_annotate_yolo.py     # Tool tự động gán nhãn dữ liệu chuẩn format YOLO
+└── README.md                 # Tài liệu hướng dẫn sử dụng
+```
