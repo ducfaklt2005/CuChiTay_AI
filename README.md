@@ -1,14 +1,14 @@
-# 🖐️ AI Gesture Media Controller (YOLOv8 Desktop App)
+# AI Gesture Media Controller (YOLOv8 Desktop App)
 
 Ứng dụng Desktop điều khiển máy tính và trình phát đa phương tiện không chạm bằng **Cử chỉ tay AI (Hand Gestures)** sử dụng mô hình học sâu **YOLOv8** đã huấn luyện (`weights/best.pt`), kết hợp **OpenCV** và giao diện đồ họa **Tkinter GUI**.
 
 ---
 
-## 🌟 1. Danh Sách Cử Chỉ & Chức Năng (YOLOv8 Model)
+## 1. Danh Sách Cử Chỉ & Chức Năng (YOLOv8 Model)
 
 Ứng dụng hỗ trợ các cấu hình linh hoạt (Presets): **YouTube**, **TikTok / Shorts** và **Custom tùy biến**.
 
-### 🎥 Chế độ YouTube (Video Dài)
+### Chế độ YouTube (Video Dài)
 | Cử chỉ YOLOv8 | Hành động mô phỏng | Phím tắt hệ thống |
 | :--- | :--- | :--- |
 | ✋ **Xòe bàn tay (`OPEN_PALM`)** | Phát / Tạm dừng (Play / Pause) | `Space` |
@@ -32,7 +32,7 @@
 
 ---
 
-## 🛡️ 2. Chức Năng Hệ Thống & Trải Nghiệm Người Dùng (UX)
+## 2. Chức Năng Hệ Thống & Trải Nghiệm Người Dùng (UX)
 
 1. **Khóa / Mở khóa an toàn (Hold to Lock/Unlock)**:
    - Giữ cử chỉ chữ V (**✌️ PEACE_SIGN**) trong **1.5 giây** để khóa nhận diện (chống vô tình kích hoạt khi nói chuyện, uống nước). Giữ tiếp 1.5 giây để mở khóa lại.
@@ -45,11 +45,11 @@
 
 ---
 
-## 🚀 3. Hướng Dẫn Cài Đặt & Khởi Chạy (Khi Clone về máy mới)
+## 3. Hướng Dẫn Cài Đặt & Khởi Chạy (Khi Clone về máy mới)
 
 Khi clone dự án về máy tính mới, chỉ cần thực hiện 2 bước đơn giản:
 
-### 📦 Bước 1: Cài đặt môi trường
+### Bước 1: Cài đặt môi trường
 - **Cách 1 (Tự động 1-Click - Khuyên dùng trên Windows)**:
   - Nhấp đúp chuột vào file **`setup_env.bat`**.
   - Script sẽ tự động tạo thư mục môi trường ảo `venv` và cài đặt đầy đủ tất cả thư viện từ `requirements.txt`.
@@ -62,7 +62,7 @@ Khi clone dự án về máy tính mới, chỉ cần thực hiện 2 bước đ
 
 ---
 
-### ▶️ Bước 2: Khởi chạy ứng dụng
+### Bước 2: Khởi chạy ứng dụng
 - **Cách 1**: Nhấp đúp chuột vào file **`run_app.bat`**.
 - **Cách 2**: Chạy qua Terminal / PowerShell:
   ```powershell
@@ -71,7 +71,7 @@ Khi clone dự án về máy tính mới, chỉ cần thực hiện 2 bước đ
 
 ---
 
-## 📁 4. Cấu Trúc Dự Án (Repository Structure)
+## 4. Cấu Trúc Dự Án (Repository Structure)
 
 ```text
 CuChiTay_AI/
